@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartHome - Panel de Control</title>
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --bg-panel: #1e1e24;
+            --primary: #bb86fc;
+            --secondary: #03dac6;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --user-msg: #2d2d3a;
+            --bot-msg: #1e1e24;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        
+        .main-panel { width: 100%; max-width: 1300px; background-color: var(--bg-panel); border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); display: flex; flex-direction: row; height: 85vh; border: 1px solid rgba(255, 255, 255, 0.05); overflow: hidden; }
+        
+        /* --- CHAT --- */
+        .chat-section { flex: 1; display: flex; flex-direction: column; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+        .header { padding: 20px; background: linear-gradient(135deg, #3700b3, var(--bg-panel)); border-bottom: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; gap: 15px; }
+        .header-icon { font-size: 2em; }
+        .header-text h1 { font-size: 1.4em; color: var(--secondary); }
+        .header-text p { font-size: 0.85em; color: var(--text-muted); }
+        
+        .chat-history { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .msg { max-width: 85%; padding: 14px 18px; border-radius: 12px; font-size: 0.95em; line-height: 1.5; white-space: pre-wrap; }
+        .msg-bot { background-color: var(--bot-msg); align-self: flex-start; border-left: 4px solid var(--secondary); border-top-left-radius: 0; }
+        .msg-user { background-color: var(--user-msg); align-self: flex-end; border-right: 4px solid var(--primary); border-top-right-radius: 0; }
+        
+        .suggestions { padding: 0 20px 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .suggestion-btn { background: transparent; border: 1px solid var(--secondary); color: var(--secondary); padding: 6px 12px; border-radius: 20px; font-size: 0.8em; cursor: pointer; }
+        
+        .input-area { padding: 20px; background-color: var(--bg-dark); display: flex; gap: 12px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        .input-area input { flex: 1; padding: 14px 20px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background-color: var(--bg-panel); color: var(--text-main); font-size: 1em; outline: none; }
+        .input-area button { padding: 14px 24px; background: var(--primary); color: var(--bg-dark); border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        
+        /* --- PANEL DE CONTROL --- */
+        .control-section { flex: 1; display: flex; flex-direction: column; background-color: var(--bg-dark); padding: 20px; overflow-y: auto; }
+        .dashboard-title { font-size: 1.5em; color: var(--primary); margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        
+        .card-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .card { background-color: var(--bg-panel); padding: 20px; border-radius: 12px; border-left: 4px solid var(--secondary); box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .card h3 { font-size: 0.9em; color: var(--text-muted); margin-bottom: 10px; }
+        .card p { font-size: 2em; font-weight: bold; color: var(--text-main); }
+        
+        .control-panel { background-color: var(--bg-panel); padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        .control-panel h3 { margin-bottom: 15px; color: var(--secondary); }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        .btn-on { background-color: #03dac6; color: #121212; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; flex: 1; }
+        .btn-off { background-color: #cf6679; color: #121212; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; flex: 1; }
+        .btn-door { background-color: var(--primary); color: #121212; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;}
+        
+        /* Historial */
+        #lista-eventos { list-style-type: none; padding: 0; color: var(--text-muted); font-size: 0.9em;}
+        #lista-eventos li { margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px;}
+    </style>
+</head>
+<body>
+
+    <div class="main-panel">
+        <div class="chat-section">
+            <div class="header">
+                <div class="header-icon">🏠</div>
+                <div class="header-text">
+                    <h1>Asistente SmartHome</h1>
+                    <p>Controla tu casa con Inteligencia Artificial</p>
+                </div>
+            </div>
+
+            <div class="chat-history" id="chat-history">
+                <div class="msg msg-bot">
+                    ¡Hola! Soy tu asistente local. Puedo controlar las luces y la puerta si me lo pides.
+                </div>
+            </div>
+
+            <div class="suggestions">
+                <button class="suggestion-btn" onclick="usarSugerencia('¿Cuál es la temperatura actual?')">Temperatura</button>
+                <button class="suggestion-btn" onclick="usarSugerencia('Enciende la luz del cuarto 1')">Encender Cuarto 1</button>
+                <button class="suggestion-btn" onclick="usarSugerencia('Abre la puerta')">Abrir Puerta</button>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="user-input" placeholder="Pregúntale algo a la casa..." onkeypress="detectarEnter(event)">
+                <button onclick="procesarMensaje()">Enviar</button>
+            </div>
+        </div>
+
+        <div class="control-section">
+            <h2 class="dashboard-title">📊 Estado de la Casa</h2>
+            
+            <div class="card-container">
+            <div class="card">
+                    <h3>🌡️ Temperatura</h3>
+                    <p id="val-temp">-- °C</p>
+                </div>
+                <div class="card">
+                    <h3>🚪 Puerta (Distancia)</h3>
+                    <p id="val-dist">-- cm</p>
+                </div>
+    
+                <div class="card" style="border-left: 4px solid var(--primary);">
+                    <h3>👥 Entradas Totales</h3>
+                    <p id="val-conteo">0</p>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h3>💡 Control de Luces</h3>
+                <div style="margin-bottom: 15px;">
+                    <p style="margin-bottom: 5px;">Cuarto 1</p>
+                    <div class="btn-group">
+                        <button class="btn-on" onclick="controlarLuz(1, 'on')">Encender</button>
+                        <button class="btn-off" onclick="controlarLuz(1, 'off')">Apagar</button>
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <p style="margin-bottom: 5px;">Cuarto 2</p>
+                    <div class="btn-group">
+                        <button class="btn-on" onclick="controlarLuz(2, 'on')">Encender</button>
+                        <button class="btn-off" onclick="controlarLuz(2, 'off')">Apagar</button>
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <p style="margin-bottom: 5px;">Cuarto 3</p>
+                    <div class="btn-group">
+                        <button class="btn-on" onclick="controlarLuz(3, 'on')">Encender</button>
+                        <button class="btn-off" onclick="controlarLuz(3, 'off')">Apagar</button>
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <p style="margin-bottom: 5px;">Cuarto 4</p>
+                    <div class="btn-group">
+                        <button class="btn-on" onclick="controlarLuz(4, 'on')">Encender</button>
+                        <button class="btn-off" onclick="controlarLuz(4, 'off')">Apagar</button>
+                    </div>
+                </div>
+
+                <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+                
+                <h3>🚪 Control de Puerta</h3>
+                <button class="btn-door" id="btn-abrir" onclick="controlarPuerta('abrir')">Abrir Puerta</button>
+                <button class="btn-door" id="btn-cerrar" onclick="controlarPuerta('cerrar')" style="margin-top: 5px; background-color: #cf6679;">Cerrar Puerta</button>
+            </div>
+
+            <div class="control-panel">
+                <h3>📋 Historial Reciente</h3>
+                <ul id="lista-eventos">
+                    <li>Cargando...</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function usarSugerencia(texto) { document.getElementById('user-input').value = texto; procesarMensaje(); }
+        function detectarEnter(e) { if (e.key === 'Enter') procesarMensaje(); }
+        
+        async function procesarMensaje() {
+            const input = document.getElementById('user-input');
+            const texto = input.value.trim();
+            if (!texto) return;
+
+            agregarMensaje(texto, 'user');
+            input.value = '';
+
+            const loadingMsg = document.createElement('div');
+            loadingMsg.classList.add('msg', 'msg-bot');
+            loadingMsg.innerText = "Pensando...";
+            document.getElementById('chat-history').appendChild(loadingMsg);
+            document.getElementById('chat-history').scrollTop = document.getElementById('chat-history').scrollHeight;
+
+            try {
+                const response = await fetch('/preguntar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mensaje: texto })
+                });
+                
+                const data = await response.json();
+                loadingMsg.remove();
+                agregarMensaje(data.respuesta, 'bot');
+                
+                // Recargar historial por si la IA ejecutó alguna acción
+                cargarHistorial(); 
+                actualizarDatos();
+                
+            } catch (error) {
+                loadingMsg.remove();
+                agregarMensaje("❌ Error de conexión. Asegúrate de que Ollama esté corriendo.", 'bot');
+            }
+        }
+
+        function agregarMensaje(texto, emisor) {
+            const chatHistory = document.getElementById('chat-history');
+            const div = document.createElement('div');
+            div.classList.add('msg', `msg-${emisor}`);
+            div.innerText = texto;
+            chatHistory.appendChild(div);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        async function actualizarDatos() {
+            try {
+                const response = await fetch('/api/estado');
+                const data = await response.json();
+                if (!data.error) {
+                    document.getElementById('val-temp').innerText = data.temperatura.toFixed(1) + ' °C';
+                    document.getElementById('val-dist').innerText = data.distancia.toFixed(1) + ' cm';
+                }
+            } catch (error) {}
+        }
+
+        async function controlarLuz(cuarto, estado) {
+            try {
+                await fetch('/api/luces', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cuarto: cuarto, estado: estado })
+                });
+            } catch (error) { alert("Error de conexión con el ESP32"); }
+        }
+
+        async function controlarPuerta(accion) {
+            const btnAbrir = document.getElementById('btn-abrir');
+            const btnCerrar = document.getElementById('btn-cerrar');
+            btnAbrir.disabled = true;
+            btnCerrar.disabled = true;
+
+            try {
+                await fetch('/api/puerta', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accion: accion })
+                });
+            } catch (error) { alert("Error de conexión con el ESP32"); } 
+            finally {
+                setTimeout(() => {
+                    btnAbrir.disabled = false;
+                    btnCerrar.disabled = false;
+                }, 1500);
+            }
+        }
+
+        async function cargarHistorial() {
+    try {
+        const response = await fetch('/api/historial');
+        const eventos = await response.json();
+        const lista = document.getElementById('lista-eventos');
+        
+        // ESTA ES LA LÍNEA QUE FALTA:
+        document.getElementById('val-conteo').innerText = eventos.length;
+
+        lista.innerHTML = '';
+        
+        if(eventos.length === 0) {
+            lista.innerHTML = '<li>No hay eventos registrados aún.</li>';
+            return;
+        }
+
+        eventos.forEach(ev => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span style="color: var(--secondary);">${ev.fecha}</span> - ${ev.evento}`;
+            lista.appendChild(li);
+        });
+    } catch (error) {}
+}
+
+        setInterval(() => {
+            actualizarDatos();
+            cargarHistorial();
+        }, 2000);
+
+        actualizarDatos();
+        cargarHistorial();
+    </script>
+</body>
+</html>
