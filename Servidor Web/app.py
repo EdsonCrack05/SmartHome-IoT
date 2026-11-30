@@ -101,24 +101,61 @@ def preguntar():
     data = request.get_json()
     pregunta = data.get('mensaje', '')
     
-    # Obtener estado actual de la casa
+    # 1. Obtener estado actual de los sensores
     try:
         estado_res = requests.get(f"http://{ESP32_IP}/estado", timeout=2).json()
         temp = estado_res.get("temperatura", 0)
         luces = estado_res.get("luces", {})
-        estado_texto = f"Temperatura: {temp}C, Luces: {luces}"
+        estado_texto = f"Temperatura actual: {temp}C. Luces encendidas: {luces}"
     except:
-        estado_texto = "No se pudo obtener el estado de la casa."
+        estado_texto = "No se pudo obtener el estado de los sensores."
 
+    # 2. Obtener el conteo y los últimos registros de la Base de Datos
+    try:
+        conn = sqlite3.connect(DB_NAME)
+        cursor = conn.cursor()
+        
+        # Contar total de entradas
+        cursor.execute('SELECT COUNT(*) FROM eventos')
+        total_entradas = cursor.fetchone()[0]
+        
+        # Obtener las últimas 3 entradas para saber las horas
+        cursor.execute('SELECT fecha, evento FROM eventos ORDER BY id DESC LIMIT 3')
+        ultimos_eventos = cursor.fetchall()
+        
+        conn.close()
+        
+        # Formatear el texto del historial para la IA
+        historial_texto = f"Total de entradas registradas: {total_entradas}. "
+        if total_entradas > 0:
+            historial_texto += "Los últimos registros son: "
+            for ev in ultimos_eventos:
+                historial_texto += f"[{ev[0]} - {ev[1]}], "
+        else:
+            historial_texto += "No hay entradas registradas aún."
+            
+    except Exception as e:
+        historial_texto = "No se pudo consultar el historial de la base de datos."
+
+    # 3. Armar el Prompt (Ahora con los datos de la BD)
     prompt = f"""
-    Eres el asistente de una casa inteligente. El estado actual es: {estado_texto}.
+    Eres el asistente de una casa inteligente. Tienes acceso a los datos en tiempo real y al historial.
+    
+    ESTADO ACTUAL:
+    {estado_texto}
+    
+    HISTORIAL DE BASE DE DATOS:
+    {historial_texto}
+    
     Si el usuario te pide encender o apagar una luz (cuarto 1, 2, 3 o 4) o abrir/cerrar la puerta, 
     debes responder EXACTAMENTE con un comando en formato JSON, por ejemplo: 
     {{"accion": "luz", "cuarto": "2", "estado": "on"}}
     o 
+    
     {{"accion": "puerta", "estado": "abrir"}}
     
-    Si el usuario solo hace una pregunta (como "¿cuál es la temperatura?"), respóndele de forma normal y amigable, sin usar JSON.
+    IMPORTANTE: Si el usuario hace una pregunta (como "¿cuál es la temperatura?", "¿cuántas personas han entrado?" o "¿a qué hora entraron?"), 
+    NUNCA uses el formato JSON. Responde de forma normal y amigable usando la información del ESTADO ACTUAL y el HISTORIAL.
     
     Usuario: "{pregunta}"
     Respuesta:
@@ -134,7 +171,7 @@ def preguntar():
         response = requests.post(url, json=payload, timeout=60)
         respuesta_final = response.json()["response"]
         
-        # Lógica para ejecutar acciones si la IA devuelve un JSON
+        # --- LÓGICA PARA EJECUTAR ACCIONES ---
         if '{"accion"' in respuesta_final:
             inicio = respuesta_final.find('{')
             fin = respuesta_final.rfind('}') + 1
