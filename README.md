@@ -173,3 +173,4 @@ Abre tu navegador y entra a: **http://127.0.0.1:5000**
 ## 👥 Autores
 
 - **Edson Armando Magaña González** - Matrícula 23480259
+- **Juan Gabriel Sánchez Miranda** - Matricula 22480869
