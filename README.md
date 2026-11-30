@@ -82,8 +82,8 @@ flowchart LR
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/TuUsuario/TuRepositorio.git
-cd TuRepositorio
+git clone https://github.com/EdsonCrack05/SmartHome-IoT.git
+cd SmartHome-IoT
 ```
 
 ### 2. Configurar el Hardware (ESP32)
