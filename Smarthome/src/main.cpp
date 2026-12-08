@@ -4,9 +4,12 @@
 #include <DHT.h>
 #include <ESP32Servo.h>
 
-// --- CONFIGURACIÓN WI-FI ---
-const char* ssid = "TU_WIFI"; // Revisa que este sea el nombre exacto
-const char* password = "TU_PASSWORD"; 
+// --- SI USAS EL ARCHIVO SECRETS.H, DESCOMENTA LA SIGUIENTE LÍNEA ---
+#include "secrets.h" 
+
+// --- SI NO USAS SECRETS.H, BORRA ESTAS LÍNEAS Y PON TU RED AQUÍ ---
+const char* ssid = "Tu SSID"; 
+const char* password = "Tu Contraseña"; 
 
 // --- CONFIGURACIÓN DE PINES ---
 #define DHTPIN 4          
@@ -67,8 +70,8 @@ void handleEstado() {
 
 // 2. Ruta para controlar las luces
 void handleLuces() {
-  String cuarto = server.arg("cuarto"); // 1, 2, 3 o 4
-  String estado = server.arg("estado"); // on u off
+  String cuarto = server.arg("cuarto"); 
+  String estado = server.arg("estado"); 
   bool encender = (estado == "on");
   
   if (cuarto == "1") digitalWrite(LED_HAB1, encender);
@@ -82,32 +85,41 @@ void handleLuces() {
   server.send(200, "text/plain", "OK");
 }
 
-// 3. Ruta para controlar la puerta (Servo)
+// 3. Ruta para controlar la puerta
 void handlePuerta() {
   String accion = server.arg("accion"); 
   
-  if (accion == "abrir") {
-    if (!puertaAbierta) {
-      puertaServo.attach(SERVO_PIN); // Aseguramos conexión
-      delay(50);
-      puertaServo.write(90); 
-      puertaAbierta = true;
-      delay(1000); // Espera a que termine de girar
-    }
+  if (accion == "abrir" && !puertaAbierta) {
+    puertaServo.write(90); 
+    puertaAbierta = true;
+    delay(1000); 
   } 
-  else if (accion == "cerrar") {
-    if (puertaAbierta) {
-      puertaServo.attach(SERVO_PIN);
-      delay(50);
-      puertaServo.write(0); 
-      puertaAbierta = false;
-      delay(1000); // Espera a que termine de girar
-    }
+  else if (accion == "cerrar" && puertaAbierta) {
+    puertaServo.write(0); 
+    puertaAbierta = false;
+    delay(1000); 
   }
   
   server.send(200, "text/plain", "OK");
 }
-  
+
+// 4. Ruta para el Modo Emergencia (Parpadeo)
+void handleEmergencia() {
+  for (int i = 0; i < 5; i++) {
+    digitalWrite(LED_HAB1, HIGH);
+    digitalWrite(LED_HAB2, HIGH);
+    digitalWrite(LED_HAB3, HIGH);
+    digitalWrite(LED_HAB4, HIGH);
+    delay(400);
+    
+    digitalWrite(LED_HAB1, LOW);
+    digitalWrite(LED_HAB2, LOW);
+    digitalWrite(LED_HAB3, LOW);
+    digitalWrite(LED_HAB4, LOW);
+    delay(400);
+  }
+  server.send(200, "text/plain", "Emergencia finalizada");
+}
 
 void setup() {
   Serial.begin(115200);
@@ -123,16 +135,25 @@ void setup() {
   
   // Iniciar Servo
   puertaServo.attach(SERVO_PIN);
-  puertaServo.write(0); // Puerta cerrada al inicio
+  puertaServo.write(0);
+
+  // --- CONFIGURACIÓN DE IP ESTÁTICA ---
+  IPAddress local_IP(192, 168, 1, 28); 
+  IPAddress gateway(192, 168, 1, 1);   
+  IPAddress subnet(255, 255, 255, 0);
+
+  if (!WiFi.config(local_IP, gateway, subnet)) {
+    Serial.println("Error al configurar IP estática");
+  }
 
   // Conectar a Wi-Fi
-  Serial.print("Conectando a Wi-Fi...");
+  Serial.print("Conectando a Wi-Fi");
   WiFi.begin(ssid, password);
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
-  Serial.println("\n✅ Conectado!");
+  Serial.println("\n✅ Conectado a Internet!");
   Serial.print("IP del ESP32: ");
   Serial.println(WiFi.localIP()); 
 
@@ -140,8 +161,10 @@ void setup() {
   server.on("/estado", handleEstado);
   server.on("/luces", handleLuces);
   server.on("/puerta", handlePuerta);
+  server.on("/emergencia", handleEmergencia); // Ruta nueva
   
   server.begin();
+  Serial.println("Servidor Web iniciado");
 }
 
 void loop() {

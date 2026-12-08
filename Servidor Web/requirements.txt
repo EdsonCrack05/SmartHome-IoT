@@ -1,0 +1,5 @@
+flask
+requests
+python-dotenv
+faster-whisper
+edge-tts

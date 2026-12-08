@@ -1,0 +1,11 @@
+{
+    "C_Cpp.default.compilerPath": "d:\\Documentos\\3. IOT\\PRYECTO FINAL\\Smarthome\\src\\main.cpp",
+    "python-envs.pythonProjects": [
+        {
+            "path": ".",
+            "envManager": "ms-python.python:system",
+            "packageManager": "ms-python.python:pip"
+        }
+    ],
+    "python.terminal.useEnvFile": true
+}

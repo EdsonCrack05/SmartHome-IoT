@@ -1,12 +1,17 @@
-# PlatformIO
-.pio/
-.vscode/
-
 # Python
 __pycache__/
 venv/
 *.pyc
+
+# Base de datos y Logs
 casa.db
+*.db
+smarthome.log
+pruebas_latencia_run.csv
+
+# Entornos y secretos
+.env
+secrets.h
 
 # Archivos de sistema
 .DS_Store
